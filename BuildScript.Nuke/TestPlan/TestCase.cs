@@ -130,7 +130,9 @@ public class TestCase : ITestCase
         .EnableNoBuild()
         .When(!string.IsNullOrEmpty(testContext.Build.TestFilter), s => s
             .SetFilter(testContext.Build.TestFilter)
-        );
+        )
+        // Disable workload update notifications to prevent race condition when using an older SDK version (see RMSRCBUILD-335)
+        .SetProcessEnvironmentVariable("DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE", "true");
 
     foreach (var configure in TestMatrixRow.Elements.OfType<IConfigureTestSettings>())
       dotNetTestSettings = configure.ConfigureTestSettings(dotNetTestSettings);

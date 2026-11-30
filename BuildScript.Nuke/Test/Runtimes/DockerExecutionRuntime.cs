@@ -15,6 +15,7 @@
 // under the License.
 
 using System;
+using System.Linq;
 using Nuke.Common;
 using Nuke.Common.Tooling;
 using Nuke.Common.Tools.Docker;
@@ -65,6 +66,17 @@ public class DockerExecutionRuntime : ITestExecutionRuntime
               ? arguments.InsertAt(1, "--quiet")
               : arguments;
         });
+
+    // Forward environment variables from the DotNetTestSettings to docker as `--env ...` arguments
+    var hostEnvironment = EnvironmentInfo.Variables.ToDictionary(
+        e => e.Key,
+        e => e.Value,
+        StringComparer.OrdinalIgnoreCase);
+    foreach (var (key, value) in context.DotNetTestSettings.ProcessEnvironmentVariables)
+    {
+      if (!hostEnvironment.TryGetValue(key, out var hostValue) || hostValue != value)
+        dockerRunSettings = dockerRunSettings.AddEnv($"{key}={value}");
+    }
 
     dockerRunSettings = _dockerRunSettingsCustomizer.CustomizeDockerRunSettings(context, dockerRunSettings);
 
